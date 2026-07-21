@@ -1,5 +1,43 @@
-node_modules
-# Keep environment variables out of version control
-.env
+# Dependencies
+node_modules/
 
-/generated/prisma
+# Environment
+.env
+.env.local
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Coverage
+coverage/
+
+# Build
+dist/
+build/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Runtime
+tmp/
+temp/
+
+# Cache
+.cache/
+
+# Misc
+*.pid
+*.seed
+
+# Test
+.nyc_output/
+
+# Docker
+docker-data/
