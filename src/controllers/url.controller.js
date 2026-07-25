@@ -1,0 +1,72 @@
+const asyncHandler = require("../common/asyncHandler");
+const ApiResponse = require("../common/apiResponse");
+
+class UrlController {
+  constructor(urlService, redirectService) {
+    this.urlService = urlService;
+    this.redirectService = redirectService;
+  }
+
+  /**
+   * POST /api/v1/urls
+   */
+  createShortUrl = asyncHandler(async (req, res) => {
+    const { longUrl } = req.body;
+
+    const url = await this.urlService.createShortUrl(longUrl);
+
+    return ApiResponse.created(
+      res,
+      {
+        id: url._id,
+        longUrl: url.longUrl,
+        shortCode: url.shortCode,
+        shortUrl: `${req.protocol}://${req.get("host")}/${url.shortCode}`,
+        clicks: url.clicks,
+        createdAt: url.createdAt,
+      },
+      "Short URL created successfully."
+    );
+  });
+
+  /**
+   * GET /api/v1/urls/:shortCode
+   */
+  getUrl = asyncHandler(async (req, res) => {
+    const url = await this.urlService.getByShortCode(
+      req.params.shortCode
+    );
+
+    return ApiResponse.success(
+      res,
+      url,
+      "URL fetched successfully."
+    );
+  });
+
+  /**
+   * DELETE /api/v1/urls/:id
+   */
+  deleteUrl = asyncHandler(async (req, res) => {
+    await this.urlService.delete(req.params.id);
+
+    return ApiResponse.success(
+      res,
+      null,
+      "URL deleted successfully."
+    );
+  });
+
+  /**
+   * GET /:shortCode
+   */
+  redirect = asyncHandler(async (req, res) => {
+    const longUrl = await this.redirectService.redirect(
+      req.params.shortCode
+    );
+
+    return res.redirect(302, longUrl);
+  });
+}
+
+module.exports = UrlController;
