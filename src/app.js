@@ -12,6 +12,8 @@ const { urlController } = require("./container");
 
 const notFoundMiddleware = require("./middlewares/notFound.middleware");
 const errorMiddleware = require("./middlewares/error.middleware");
+const swaggerUi = require("swagger-ui-express");
+const swaggerSpec = require("./config/docs/swagger");
 
 const app = express();
 
@@ -26,7 +28,7 @@ app.use(
   cors({
     origin: "*",
     credentials: false,
-  })
+  }),
 );
 
 /**
@@ -53,8 +55,13 @@ app.use(cookieParser());
 app.use(
   pinoHttp({
     logger,
-  })
+  }),
 );
+
+/**
+ * SWAGGER API DOCS
+ */
+app.use("/api/v1/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 /**
  * -------------------------

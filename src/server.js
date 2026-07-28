@@ -6,6 +6,7 @@ const app = require("./app");
 const env = require("./config/env");
 const logger = require("./config/logger");
 const connectMongoDB = require("./config/database/mongo");
+const { connectRedis, redisClient } = require("./cache/redis");
 
 let server;
 
@@ -14,14 +15,22 @@ async function startServer() {
     // Connect Database
     await connectMongoDB();
 
+    // connects redis
+    // Redis is optional
+    connectRedis()
+      .then(() => {
+        logger.info("Redis cache enabled.");
+      })
+      .catch((err) => {
+        logger.warn({ err }, "Redis unavailable. Running without cache.");
+      });
+
     // Create HTTP Server
     server = http.createServer(app);
 
     // Start Listening
     server.listen(env.PORT, () => {
-      logger.info(
-        `Server started successfully on ${env.BASE_URL}`
-      );
+      logger.info(`Server started successfully on ${env.BASE_URL}`);
     });
 
     registerGracefulShutdown();
@@ -38,6 +47,17 @@ function registerGracefulShutdown() {
   const shutdown = async (signal) => {
     logger.info(`${signal} received. Shutting down application...`);
 
+    // Force exit if shutdown takes too long
+    const forceExitTimeout = setTimeout(() => {
+      logger.fatal(
+        "Graceful shutdown timed out. Forcing exit."
+      );
+      process.exit(1);
+    }, 10000);
+
+    // Don't keep the Node.js event loop alive because of this timer
+    forceExitTimeout.unref();
+
     try {
       if (server) {
         await new Promise((resolve, reject) => {
@@ -50,20 +70,44 @@ function registerGracefulShutdown() {
         logger.info("HTTP server closed.");
       }
 
-      await mongoose.connection.close();
+      try {
+        if (redisClient.isReady) {
+          await redisClient.quit();
+          logger.info("Redis connection closed.");
+        }
+      } catch (err) {
+        logger.warn(err, "Failed to close Redis.");
+      }
 
-      logger.info("MongoDB connection closed.");
+      try {
+        await mongoose.connection.close();
+        logger.info("MongoDB connection closed.");
+      } catch (err) {
+        logger.warn(err, "Failed to close MongoDB.");
+      }
+
+      // Shutdown completed successfully
+      clearTimeout(forceExitTimeout);
+
+      logger.info("Application shutdown completed.");
 
       process.exit(0);
-    } catch (error) {
-      logger.error(error, "Error during graceful shutdown.");
+    } catch (err) {
+      clearTimeout(forceExitTimeout);
+
+      logger.fatal(err, "Graceful shutdown failed.");
+
       process.exit(1);
     }
   };
 
-  process.on("SIGINT", () => shutdown("SIGINT"));
-
-  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.once("SIGINT", () => shutdown("SIGINT"));
+  process.once("SIGTERM", () => shutdown("SIGTERM"));
 }
 
-startServer();
+// startServer();
+if (process.env.NODE_ENV !== "test") {
+  startServer();
+}
+
+module.exports = startServer;

@@ -91,17 +91,26 @@ class UrlMongoRepository {
    */
   async incrementClicksById(id) {
     return Url.findByIdAndUpdate(
-      id,
-      {
-        $inc: {
-          clicks: 1,
+        id,
+        {
+            $inc: {
+                clicks: 1,
+            },
+            $set: {
+                lastClickedAt: new Date(),
+            },
         },
-      },
-      {
-        new: true,
-      },
+        {
+            new: true,
+        }
     );
   }
+  /**
+   * get analysis
+   */
+  async findById(id) {
+    return Url.findById(id);
+}
 }
 
 module.exports = UrlMongoRepository;

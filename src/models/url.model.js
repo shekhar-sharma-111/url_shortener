@@ -30,6 +30,10 @@ const urlSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    lastClickedAt: {
+    type: Date,
+    default: null,
+    },
   },
   {
     timestamps: true,
@@ -44,7 +48,7 @@ const urlSchema = new mongoose.Schema(
 */
 
 // Fast redirect lookup
-urlSchema.index({ shortCode: 1 }, { unique: true });
+// urlSchema.index({ shortCode: 1 }, { unique: true });
 
 // Duplicate URL detection
 urlSchema.index({ longUrl: 1 });

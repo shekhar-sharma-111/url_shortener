@@ -67,6 +67,22 @@ class UrlController {
 
     return res.redirect(302, longUrl);
   });
+
+  /**
+   * get analysis of the url   /analytics/:id
+   */
+  getAnalytics = asyncHandler(async (req, res) => {
+    const analytics =
+        await this.urlService.getAnalytics(
+            req.params.id
+        );
+
+    return ApiResponse.success(
+        res,
+        analytics,
+        "Analytics fetched successfully."
+    );
+});
 }
 
 module.exports = UrlController;
