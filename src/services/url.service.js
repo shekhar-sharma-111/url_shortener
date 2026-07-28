@@ -2,7 +2,7 @@ const ApiError = require("../common/apiError");
 const { StatusCodes } = require("http-status-codes");
 const { setCache, deleteCache, getCache } = require("../cache/redis");
 const logger = require("../config/logger");
-
+const reserved = require("../constants/reservedShortCodes");
 class UrlService {
   constructor(urlRepository, shortCodeService) {
     this.urlRepository = urlRepository;
@@ -12,8 +12,11 @@ class UrlService {
   /**
    * Create Short URL
    */
-  async createShortUrl(longUrl) {
-    // 1. Check duplicate
+  async createShortUrl(longUrl, customCode) {
+    // Normalize custom code
+    customCode = customCode?.trim() || undefined;
+
+    // 1. Check duplicate long URL
     const existing = await this.urlRepository.findByLongUrl(longUrl);
 
     if (existing) {
@@ -26,28 +29,40 @@ class UrlService {
           3600,
         );
       }
+
       return existing;
     }
 
-    // 2. Generate unique shortcode
     let shortCode;
 
-    do {
-      shortCode = this.shortCodeService.generate();
-    } while (await this.urlRepository.findByShortCode(shortCode));
+    // 2. User supplied a custom code
+    if (customCode) {
+      if (reserved.includes(customCode.toLowerCase())) {
+        throw new ApiError(StatusCodes.BAD_REQUEST, "Reserved short code.");
+      }
 
-    // 3. Save
+      const exists = await this.urlRepository.findByShortCode(customCode);
+
+      if (exists) {
+        throw new ApiError(StatusCodes.CONFLICT, "Short code already exists.");
+      }
+
+      shortCode = customCode;
+    } else {
+      // 3. Generate random shortcode
+      do {
+        shortCode = this.shortCodeService.generate();
+      } while (await this.urlRepository.findByShortCode(shortCode));
+    }
+
+    // 4. Save
     const url = await this.urlRepository.create({
       longUrl,
       shortCode,
     });
 
-    // 4. Cache the URL
-    await setCache(
-      `url:${url.shortCode}`,
-      JSON.stringify(url),
-      3600, // 1 hour
-    );
+    // 5. Cache
+    await setCache(`url:${url.shortCode}`, JSON.stringify(url), 3600);
 
     return url;
   }

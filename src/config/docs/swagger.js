@@ -47,6 +47,20 @@ const options = {
               format: "uri",
               example: "https://www.google.com",
             },
+
+            customCode: {
+              type: "string",
+              description:
+                "Optional custom shortcode (3-20 characters). Letters, numbers, hyphen (-) and underscore (_) only.",
+              example: "google",
+              minLength: 3,
+              maxLength: 20,
+            },
+          },
+
+          example: {
+            longUrl: "https://www.google.com",
+            customCode: "google",
           },
         },
 

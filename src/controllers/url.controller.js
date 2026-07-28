@@ -11,9 +11,9 @@ class UrlController {
    * POST /api/v1/urls
    */
   createShortUrl = asyncHandler(async (req, res) => {
-    const { longUrl } = req.body;
+    const { longUrl, customCode } = req.body;
 
-    const url = await this.urlService.createShortUrl(longUrl);
+    const url = await this.urlService.createShortUrl(longUrl,customCode);
 
     return ApiResponse.created(
       res,

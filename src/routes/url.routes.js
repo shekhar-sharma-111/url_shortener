@@ -11,7 +11,8 @@ const router = express.Router();
  * @swagger
  * /api/v1/urls:
  *   post:
- *     summary: Create Short URL
+ *     summary: Create Random or Custom Short URL
+ *     description: Creates a shortened URL. If customCode is omitted, a random shortcode is generated automatically.
  *     tags:
  *       - URLs
  *     requestBody:
@@ -20,6 +21,18 @@ const router = express.Router();
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/CreateUrlRequest'
+ *           examples:
+ *             random:
+ *               summary: Random Short URL
+ *               value:
+ *                 longUrl: https://www.google.com
+ *
+ *             custom:
+ *               summary: Custom Short URL
+ *               value:
+ *                 longUrl: https://www.google.com
+ *                 customCode: google
+ *
  *     responses:
  *       201:
  *         description: Short URL created successfully.
@@ -27,10 +40,24 @@ const router = express.Router();
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/SuccessResponse'
+ *             example:
+ *               success: true
+ *               message: Short URL created successfully.
+ *               data:
+ *                 id: 6881215280cc30eb1d69fabc
+ *                 longUrl: https://www.google.com
+ *                 shortCode: google
+ *                 shortUrl: http://localhost:3000/google
+ *
  *       400:
- *         description: Validation failed.
+ *         description: Validation failed or reserved short code.
+ *
+ *       409:
+ *         description: Short code already exists.
+ *
  *       429:
  *         description: Too many requests.
+ *
  *       500:
  *         description: Internal server error.
  */
