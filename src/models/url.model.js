@@ -31,14 +31,26 @@ const urlSchema = new mongoose.Schema(
       default: null,
     },
     lastClickedAt: {
-    type: Date,
-    default: null,
+      type: Date,
+      default: null,
     },
+    // Visitors Logs
+    visitorLogs: [
+      {
+        ip: String,
+        userAgent: String,
+        referer: String,
+        clickedAt: {
+          type: Date,
+          default: Date.now,
+        },
+      },
+    ],
   },
   {
     timestamps: true,
     versionKey: false,
-  }
+  },
 );
 
 /*

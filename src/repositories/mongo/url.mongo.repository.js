@@ -91,25 +91,62 @@ class UrlMongoRepository {
    */
   async incrementClicksById(id) {
     return Url.findByIdAndUpdate(
-        id,
-        {
-            $inc: {
-                clicks: 1,
-            },
-            $set: {
-                lastClickedAt: new Date(),
-            },
+      id,
+      {
+        $inc: {
+          clicks: 1,
         },
-        {
-            new: true,
-        }
+        $set: {
+          lastClickedAt: new Date(),
+        },
+      },
+      {
+        new: true,
+      },
     );
   }
   /**
    * get analysis
    */
   async findById(id) {
-    return Url.findById(id);
+    return Url.findById(id).lean();
+  }
+  async recordVisit(id, visitor) {
+    return Url.findByIdAndUpdate(id, {
+      $inc: {
+        clicks: 1,
+      },
+      $set: {
+        lastClickedAt: new Date(),
+      },
+      $push: {
+        visitorLogs: {
+          $each: [
+            {
+              ...visitor,
+              clickedAt: new Date(),
+            },
+          ],
+          $slice: -1000,
+        },
+      },
+    });
+  }
+  async updateClickStatistics(urlId) {
+  return Url.findByIdAndUpdate(
+    urlId,
+    {
+      $inc: {
+        clicks: 1,
+      },
+      $set: {
+        lastClickedAt: new Date(),
+      },
+    },
+    {
+      new: false,
+    }
+  );
 }
 }
 

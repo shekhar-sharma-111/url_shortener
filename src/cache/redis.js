@@ -9,7 +9,7 @@ const redisClient = createClient({
   url: process.env.REDIS_URL,
   socket: {
     reconnectStrategy(retries) {
-      if (retries > 1) {
+      if (retries > 3) {
         return false; // stop reconnecting
       }
 

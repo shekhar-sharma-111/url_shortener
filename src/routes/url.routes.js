@@ -1,10 +1,10 @@
 const express = require("express");
-const {createUrlLimiter,analyticsLimiter,} = require("../middlewares/rateLimit.middleware");
+const {
+  createUrlLimiter,
+} = require("../middlewares/rateLimit.middleware");
 const { urlController } = require("../container");
 const validate = require("../middlewares/validation.middleware");
-const {
-  createShortUrlSchema,
-} = require("../validators/url.validator");
+const { createShortUrlSchema } = require("../validators/url.validator");
 
 const router = express.Router();
 /**
@@ -32,6 +32,7 @@ const router = express.Router();
  *               value:
  *                 longUrl: https://www.google.com
  *                 customCode: google
+ *                 expiresAt: "2026-12-31T23:59:59Z"
  *
  *     responses:
  *       201:
@@ -65,7 +66,7 @@ router.post(
   "/",
   validate(createShortUrlSchema),
   createUrlLimiter,
-  urlController.createShortUrl
+  urlController.createShortUrl,
 );
 
 /**
@@ -87,10 +88,7 @@ router.post(
  *       404:
  *         description: URL not found.
  */
-router.get(
-  "/:shortCode",
-  urlController.getUrl
-);
+router.get("/:shortCode", urlController.getUrl);
 
 /**
  * @swagger
@@ -111,34 +109,6 @@ router.get(
  *       404:
  *         description: URL not found.
  */
-router.delete(
-  "/:id",
-  urlController.deleteUrl
-);
-
-/**
- * @swagger
- * /api/v1/urls/analytics/{id}:
- *   get:
- *     summary: URL Analytics
- *     tags:
- *       - Analytics
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *     responses:
- *       200:
- *         description: Analytics fetched successfully.
- *       404:
- *         description: URL not found.
- */
-router.get(
-    "/analytics/:id",
-    analyticsLimiter,
-    urlController.getAnalytics
-);
+router.delete("/:id", urlController.deleteUrl);
 
 module.exports = router;

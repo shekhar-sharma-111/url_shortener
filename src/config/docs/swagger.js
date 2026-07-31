@@ -34,6 +34,9 @@ const options = {
       {
         name: "Analytics",
       },
+      {
+        name: "QR Code",
+      },
     ],
 
     components: {
@@ -56,11 +59,13 @@ const options = {
               minLength: 3,
               maxLength: 20,
             },
-          },
-
-          example: {
-            longUrl: "https://www.google.com",
-            customCode: "google",
+            expiresAt: {
+              type: "string",
+              format: "date-time",
+              nullable: true,
+              description: "Optional expiration date in ISO-8601 UTC format.",
+              example: "2026-12-31T23:59:59Z",
+            },
           },
         },
 
@@ -71,29 +76,56 @@ const options = {
               type: "string",
               example: "6881215280cc30eb1d69fabc",
             },
+
             longUrl: {
               type: "string",
               example: "https://www.google.com",
             },
+
             shortCode: {
               type: "string",
-              example: "jrPck0l",
+              example: "google",
             },
+
             shortUrl: {
               type: "string",
-              example: "http://localhost:3000/jrPck0l",
+              example: "http://localhost:3000/google",
             },
+
             clicks: {
               type: "integer",
               example: 5,
             },
+
             isActive: {
               type: "boolean",
               example: true,
             },
+
+            expiresAt: {
+              type: "string",
+              format: "date-time",
+              nullable: true,
+              example: "2026-12-31T23:59:59.000Z",
+            },
+
+            lastClickedAt: {
+              type: "string",
+              format: "date-time",
+              nullable: true,
+              example: "2026-07-28T10:15:30.000Z",
+            },
+
             createdAt: {
               type: "string",
               format: "date-time",
+              example: "2026-07-28T09:00:00.000Z",
+            },
+
+            updatedAt: {
+              type: "string",
+              format: "date-time",
+              example: "2026-07-28T10:15:30.000Z",
             },
           },
         },
@@ -101,25 +133,180 @@ const options = {
         Analytics: {
           type: "object",
           properties: {
-            id: {
-              type: "string",
-            },
-            longUrl: {
-              type: "string",
-            },
-            shortCode: {
-              type: "string",
-            },
-            clicks: {
+            totalClicks: {
               type: "integer",
+              example: 11,
             },
-            createdAt: {
-              type: "string",
-              format: "date-time",
+
+            todayClicks: {
+              type: "integer",
+              example: 11,
             },
-            updatedAt: {
+
+            weeklyClicks: {
+              type: "integer",
+              example: 11,
+            },
+
+            monthlyClicks: {
+              type: "integer",
+              example: 11,
+            },
+
+            uniqueVisitors: {
+              type: "integer",
+              example: 1,
+            },
+
+            browser: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  browser: {
+                    type: "string",
+                    example: "Chrome",
+                  },
+                  count: {
+                    type: "integer",
+                    example: 10,
+                  },
+                },
+              },
+            },
+
+            device: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  device: {
+                    type: "string",
+                    example: "Desktop",
+                  },
+                  count: {
+                    type: "integer",
+                    example: 11,
+                  },
+                },
+              },
+            },
+
+            country: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  country: {
+                    type: "string",
+                    example: "India",
+                  },
+                  count: {
+                    type: "integer",
+                    example: 8,
+                  },
+                },
+              },
+            },
+
+            dailyClicks: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  date: {
+                    type: "string",
+                    example: "2026-07-30",
+                  },
+                  clicks: {
+                    type: "integer",
+                    example: 11,
+                  },
+                },
+              },
+            },
+
+            recentVisitors: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  _id: {
+                    type: "string",
+                    example: "6a6b85fc514a7e87442598cf",
+                  },
+
+                  clickedAt: {
+                    type: "string",
+                    format: "date-time",
+                  },
+
+                  browser: {
+                    type: "string",
+                    example: "Chrome",
+                  },
+
+                  os: {
+                    type: "string",
+                    example: "Windows",
+                  },
+
+                  device: {
+                    type: "string",
+                    example: "Desktop",
+                  },
+
+                  referer: {
+                    type: "string",
+                    example: "Direct",
+                  },
+
+                  country: {
+                    type: "string",
+                    example: "India",
+                  },
+                },
+              },
+            },
+          },
+        },
+        QrResponse: {
+          type: "object",
+          properties: {
+            success: {
+              type: "boolean",
+              example: true,
+            },
+
+            message: {
               type: "string",
-              format: "date-time",
+              example: "QR code generated successfully.",
+            },
+
+            data: {
+              type: "object",
+              properties: {
+                id: {
+                  type: "string",
+                  example: "6881215280cc30eb1d69fabc",
+                },
+
+                shortCode: {
+                  type: "string",
+                  example: "google",
+                },
+
+                shortUrl: {
+                  type: "string",
+                  example: "http://localhost:3000/google",
+                },
+
+                qrCode: {
+                  type: "string",
+                  description: "Base64 encoded PNG QR Code.",
+                  example: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...",
+                },
+              },
             },
           },
         },
@@ -135,7 +322,7 @@ const options = {
               type: "string",
             },
             data: {
-              type: "object",
+              nullable: true,
             },
           },
         },
@@ -147,15 +334,23 @@ const options = {
               type: "boolean",
               example: false,
             },
-            statusCode: {
-              type: "integer",
-              example: 404,
-            },
+
             message: {
               type: "string",
+              example: "Short URL not found.",
             },
+
+            errors: {
+              type: "array",
+              items: {
+                type: "string",
+              },
+              example: [],
+            },
+
             timestamp: {
               type: "string",
+              format: "date-time",
             },
           },
         },

@@ -44,8 +44,25 @@ const analyticsLimiter = createLimiter({
     "Too many analytics requests. Please try again after one minute.",
 });
 
+const qrLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+
+  limit: 20,
+
+  standardHeaders: true,
+
+  legacyHeaders: false,
+
+  message: {
+    success: false,
+    message:
+      "Too many QR code requests. Please try again after one minute.",
+  },
+});
+
 module.exports = {
   createUrlLimiter,
   redirectLimiter,
   analyticsLimiter,
+  qrLimiter
 };

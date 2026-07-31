@@ -24,6 +24,8 @@ const app = express();
  */
 app.use(helmet());
 
+app.set("etag", false);
+
 app.use(
   cors({
     origin: "*",

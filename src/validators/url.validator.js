@@ -35,10 +35,17 @@ const createShortUrlSchema = z.object({
       .max(20, "Custom code cannot exceed 20 characters.")
       .regex(
         /^[a-zA-Z0-9_-]+$/,
-        "Only letters, numbers, hyphens (-), and underscores (_) are allowed."
+        "Only letters, numbers, hyphens (-), and underscores (_) are allowed.",
       )
       .optional()
       .or(z.literal("")),
+
+    expiresAt: z.coerce
+      .date()
+      .refine((date) => date.getTime() > Date.now() + 60_000, {
+        message: "Expiration date must be at least 1 minute in the future.",
+      })
+      .optional(),
   }),
 });
 

@@ -11,9 +11,13 @@ class UrlController {
    * POST /api/v1/urls
    */
   createShortUrl = asyncHandler(async (req, res) => {
-    const { longUrl, customCode } = req.body;
+    const { longUrl, customCode, expiresAt } = req.body;
 
-    const url = await this.urlService.createShortUrl(longUrl,customCode);
+    const url = await this.urlService.createShortUrl(
+      longUrl,
+      customCode,
+      expiresAt,
+    );
 
     return ApiResponse.created(
       res,
@@ -25,7 +29,7 @@ class UrlController {
         clicks: url.clicks,
         createdAt: url.createdAt,
       },
-      "Short URL created successfully."
+      "Short URL created successfully.",
     );
   });
 
@@ -33,15 +37,9 @@ class UrlController {
    * GET /api/v1/urls/:shortCode
    */
   getUrl = asyncHandler(async (req, res) => {
-    const url = await this.urlService.getByShortCode(
-      req.params.shortCode
-    );
+    const url = await this.urlService.getByShortCode(req.params.shortCode);
 
-    return ApiResponse.success(
-      res,
-      url,
-      "URL fetched successfully."
-    );
+    return ApiResponse.success(res, url, "URL fetched successfully.");
   });
 
   /**
@@ -50,20 +48,18 @@ class UrlController {
   deleteUrl = asyncHandler(async (req, res) => {
     await this.urlService.delete(req.params.id);
 
-    return ApiResponse.success(
-      res,
-      null,
-      "URL deleted successfully."
-    );
+    return ApiResponse.success(res, null, "URL deleted successfully.");
   });
 
   /**
    * GET /:shortCode
    */
   redirect = asyncHandler(async (req, res) => {
-    const longUrl = await this.redirectService.redirect(
-      req.params.shortCode
-    );
+    const longUrl = await this.redirectService.redirect(req.params.shortCode, {
+      ip: req.headers["x-forwarded-for"] || req.socket.remoteAddress,
+      userAgent: req.get("User-Agent"),
+      referer: req.get("Referer"),
+    });
 
     return res.redirect(302, longUrl);
   });
@@ -72,17 +68,23 @@ class UrlController {
    * get analysis of the url   /analytics/:id
    */
   getAnalytics = asyncHandler(async (req, res) => {
-    const analytics =
-        await this.urlService.getAnalytics(
-            req.params.id
-        );
+    const analytics = await this.urlService.getAnalytics(req.params.id);
 
     return ApiResponse.success(
-        res,
-        analytics,
-        "Analytics fetched successfully."
+      res,
+      analytics,
+      "Analytics fetched successfully.",
     );
-});
+  });
+
+  /**
+   * generate QR code
+   */
+  generateQRCode = asyncHandler(async (req, res) => {
+    const result = await this.urlService.generateQRCode(req.params.shortCode);
+
+    res.json(new ApiResponse(200, result, "QR Code generated successfully."));
+  });
 }
 
 module.exports = UrlController;

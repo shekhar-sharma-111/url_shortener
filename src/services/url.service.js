@@ -3,6 +3,7 @@ const { StatusCodes } = require("http-status-codes");
 const { setCache, deleteCache, getCache } = require("../cache/redis");
 const logger = require("../config/logger");
 const reserved = require("../constants/reservedShortCodes");
+const { generateQRCode } = require("../utils/qrCode");
 class UrlService {
   constructor(urlRepository, shortCodeService) {
     this.urlRepository = urlRepository;
@@ -12,7 +13,7 @@ class UrlService {
   /**
    * Create Short URL
    */
-  async createShortUrl(longUrl, customCode) {
+  async createShortUrl(longUrl, customCode, expiresAt) {
     // Normalize custom code
     customCode = customCode?.trim() || undefined;
 
@@ -59,6 +60,7 @@ class UrlService {
     const url = await this.urlRepository.create({
       longUrl,
       shortCode,
+      expiresAt: expiresAt ?? null,
     });
 
     // 5. Cache
@@ -93,20 +95,55 @@ class UrlService {
 
     return deleted;
   }
+
   async getAnalytics(id) {
     const url = await this.urlRepository.findById(id);
 
     if (!url) {
-      throw new ApiError(404, "URL not found.");
+      throw new ApiError(StatusCodes.NOT_FOUND, "URL not found.");
     }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const todayClicks = (url.visitorLogs || []).filter(
+      (visit) => new Date(visit.clickedAt) >= today,
+    ).length;
+
+    const uniqueVisitors = new Set(
+      (url.visitorLogs || []).map((visit) => visit.ip),
+    ).size;
 
     return {
       id: url._id,
-      shortCode: url.shortCode,
       longUrl: url.longUrl,
+      shortCode: url.shortCode,
       clicks: url.clicks,
       lastClickedAt: url.lastClickedAt,
-      createdAt: url.createdAt,
+      todayClicks,
+      uniqueVisitors,
+      recentVisitors: (url.visitorLogs || []).slice(-10).reverse(),
+    };
+  }
+
+  async generateQRCode(shortCode) {
+    const url = await this.urlRepository.findByShortCode(shortCode);
+
+    if (!url) {
+      throw new ApiError(StatusCodes.NOT_FOUND, "URL not found.");
+    }
+
+    if (!url.isActive) {
+      throw new ApiError(StatusCodes.GONE, "Short URL has been disabled.");
+    }
+
+    const shortUrl = `${process.env.BASE_URL}/${url.shortCode}`;
+
+    const qrCode = await generateQRCode(shortUrl);
+
+    return {
+      shortUrl,
+      qrCode,
     };
   }
 }
